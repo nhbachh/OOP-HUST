@@ -114,6 +114,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public boolean deleteUser(int userId) {
+        User user = getUserById(userId);
+        boolean deleted = userDAO.deleteById(userId);
+        if (!deleted) {
+            throw new ValidationException("Không thể xóa người dùng '" + user.getFullName() + "' (" + user.getUserCode() +
+                    ") vì đang có dữ liệu mượn/trả hoặc phiếu phạt liên quan trong hệ thống.\n" +
+                    "Vui lòng sử dụng chức năng Khóa tài khoản để vô hiệu hóa.");
+        }
+        return true;
+    }
+
+    @Override
     public List<Member> getAllMembers() {
         return userDAO.findAllMembers();
     }

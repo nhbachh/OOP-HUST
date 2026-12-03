@@ -125,4 +125,14 @@ public interface UserService {
      * @throws com.library.exception.ValidationException nếu thông tin không hợp lệ hoặc email trùng lặp
      */
     boolean updateProfile(int userId, String fullName, String email, String phone);
+
+    /**
+     * Xóa vĩnh viễn người dùng khỏi hệ thống theo ID.
+     *
+     * @param userId Mã người dùng cần xóa
+     * @return true nếu xóa thành công
+     * @throws com.library.exception.ResourceNotFoundException nếu không tìm thấy người dùng
+     * @throws com.library.exception.ValidationException       nếu người dùng đang có dữ liệu mượn/trả hoặc phiếu phạt liên quan
+     */
+    boolean deleteUser(int userId);
 }

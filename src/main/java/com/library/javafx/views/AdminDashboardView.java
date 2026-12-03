@@ -49,6 +49,7 @@ public class AdminDashboardView extends BorderPane {
     private TextField txtUserSearch;
     private ComboBox<String> cboRoleFilter;
     private Button btnToggleStatus;
+    private Button btnDeleteUser;
 
     // Overdue Table
     private TableView<BorrowRecord> overdueTable;
@@ -220,11 +221,16 @@ public class AdminDashboardView extends BorderPane {
         btnToggleStatus.setDisable(true);
         btnToggleStatus.setOnAction(e -> handleToggleStatus());
 
+        btnDeleteUser = new Button("🗑 Xóa");
+        btnDeleteUser.setStyle("-fx-background-color: #FEE2E2; -fx-text-fill: #991B1B; -fx-border-color: #FECACA; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 7 12 7 12; -fx-font-weight: bold; -fx-cursor: hand;");
+        btnDeleteUser.setDisable(true);
+        btnDeleteUser.setOnAction(e -> handleDeleteUser());
+
         Button btnReload = new Button("Tải Lại");
         btnReload.setStyle(JavaFxTheme.CSS_BUTTON_SECONDARY);
         btnReload.setOnAction(e -> reloadAllData());
 
-        toolBar.getChildren().addAll(txtUserSearch, cboRoleFilter, btnAddStaff, btnAddMember, btnToggleStatus, btnReload);
+        toolBar.getChildren().addAll(txtUserSearch, cboRoleFilter, btnAddStaff, btnAddMember, btnToggleStatus, btnDeleteUser, btnReload);
 
         userTable = new TableView<>();
         VBox.setVgrow(userTable, Priority.ALWAYS);
@@ -263,6 +269,7 @@ public class AdminDashboardView extends BorderPane {
 
         userTable.getSelectionModel().selectedItemProperty().addListener((obs, oldU, u) -> {
             btnToggleStatus.setDisable(u == null);
+            btnDeleteUser.setDisable(u == null);
             if (u != null) {
                 if (u.getStatus() == UserStatus.ACTIVE) {
                     btnToggleStatus.setText("🔒 Khóa Tài Khoản");
@@ -330,6 +337,34 @@ public class AdminDashboardView extends BorderPane {
         } else {
             selected.setStatus(selected.getStatus() == UserStatus.ACTIVE ? UserStatus.LOCKED : UserStatus.ACTIVE);
             userTable.refresh();
+        }
+    }
+
+    private void handleDeleteUser() {
+        User selected = userTable.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+
+        if (selected.getUserId() == adminStaff.getUserId()) {
+            JavaFxTheme.showError("Không được phép", "Bạn không thể xóa tài khoản quản trị hiện tại của chính mình!");
+            return;
+        }
+
+        boolean confirm = JavaFxTheme.showConfirm("Xác nhận xóa người dùng",
+                "Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản '" + selected.getFullName() +
+                "' (" + selected.getUserCode() + ")?\nThao tác này không thể hoàn tác!");
+        if (!confirm) return;
+
+        if (userService != null) {
+            try {
+                userService.deleteUser(selected.getUserId());
+                JavaFxTheme.showInfo("Thành công", "Đã xóa người dùng '" + selected.getFullName() + "' khỏi hệ thống!");
+                reloadAllData();
+            } catch (Exception ex) {
+                JavaFxTheme.showError("Không thể xóa người dùng", ex.getMessage());
+            }
+        } else {
+            allUsersCache.remove(selected);
+            filterUsers();
         }
     }
 
